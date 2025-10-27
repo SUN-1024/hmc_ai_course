@@ -19,6 +19,7 @@ from ..utils.storage import (
     sanitize_filename,
     save_upload_file,
     zip_named_files,
+    delete_submission_files,
 )
 
 router = APIRouter(prefix="/submissions", tags=["submissions"])
@@ -71,22 +72,35 @@ async def create_submission(
     total_size = 0
     now = datetime.utcnow()
 
-    latest_submission = (
+    # Get all previous submissions for this assignment by this student
+    previous_submissions = (
         db.query(Submission)
         .filter(Submission.assignment_id == assignment.id, Submission.student_id == current_user.id)
         .order_by(Submission.version.desc())
-        .first()
+        .all()
     )
-    next_version = (latest_submission.version if latest_submission else 0) + 1
 
+    # Calculate next version and attempt number
+    next_version = (previous_submissions[0].version if previous_submissions else 0) + 1
+    next_attempt = (previous_submissions[0].attempt_number if previous_submissions else 0) + 1
+
+    # Check submission limits
     if assignment.submit_limit and next_version > assignment.submit_limit:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Submission limit reached")
+
+    # Check attempt limits
+    if next_attempt > assignment.max_attempts:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Maximum attempts ({assignment.max_attempts}) reached for this assignment"
+        )
 
     submission = Submission(
         assignment_id=assignment.id,
         student_id=current_user.id,
         status=SubmissionStatus.SUBMITTED,
         version=next_version,
+        attempt_number=next_attempt,
         submitted_at=now,
         comment=comment,
     )
@@ -282,6 +296,59 @@ def download_submission_file(
         filename=submission_file.file_name,
         media_type="application/octet-stream",
     )
+
+
+@router.delete("/{submission_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_submission(
+    submission_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Delete a submission (for retry purposes).
+    Students can only delete their own submissions if they haven't exceeded max attempts.
+    """
+    submission = (
+        db.query(Submission)
+        .options(
+            selectinload(Submission.files),
+            selectinload(Submission.assignment),
+        )
+        .filter(Submission.id == submission_id)
+        .first()
+    )
+    if not submission:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
+
+    # Check permissions
+    if current_user.role == UserRole.STUDENT:
+        if submission.student_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Can only delete your own submissions")
+
+        # Check if student has remaining attempts
+        assignment = submission.assignment
+        previous_submissions = (
+            db.query(Submission)
+            .filter(Submission.assignment_id == assignment.id, Submission.student_id == current_user.id)
+            .all()
+        )
+        current_attempt = len(previous_submissions)
+        if current_attempt >= assignment.max_attempts:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Maximum attempts ({assignment.max_attempts}) reached. Cannot delete and retry."
+            )
+    elif current_user.role not in {UserRole.ADMIN, UserRole.TEACHER}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    # Delete submission files
+    delete_submission_files(submission)
+
+    # Delete from database
+    db.delete(submission)
+    db.commit()
+
+    return None
 
 
 @router.get("/assignments/{assignment_id}/batch-download")

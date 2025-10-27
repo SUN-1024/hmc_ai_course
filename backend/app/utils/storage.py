@@ -91,3 +91,27 @@ def zip_named_files(files: Iterable[Tuple[Path, str]], output_zip: Path | None =
 
     return output_zip
 
+
+def delete_submission_files(submission) -> None:
+    """
+    Delete all files associated with a submission.
+    """
+    from ..models.submission import SubmissionFile
+
+    # Get the submission directory path
+    if submission.files:
+        # Use the first file to determine the submission directory
+        first_file = submission.files[0]
+        file_path = Path(settings.file_storage_root) / first_file.file_path
+        submission_dir = file_path.parent
+
+        # Delete the entire submission directory
+        if submission_dir.exists() and submission_dir.is_dir():
+            shutil.rmtree(submission_dir)
+
+    # Also delete individual files from database
+    for submission_file in submission.files:
+        file_path = Path(settings.file_storage_root) / submission_file.file_path
+        if file_path.exists():
+            file_path.unlink(missing_ok=True)
+
