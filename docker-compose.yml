@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  database:
+    image: postgres:15-alpine
+    container_name: ai-lab-db
+    environment:
+      POSTGRES_DB: ai_course
+      POSTGRES_USER: ai_course
+      POSTGRES_PASSWORD: ai_course_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_course"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ai-lab-network
+    restart: unless-stopped
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ai-lab-backend
+    environment:
+      # Database
+      DATABASE_URL: postgresql+psycopg2://ai_course:ai_course_password@database:5432/ai_course
+
+      # Security
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production}
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 1440
+
+      # Storage
+      FILE_STORAGE_ROOT: /data/ai-course
+      TEMP_STORAGE_ROOT: /data/ai-course-temp
+
+      # CORS
+      CORS_ORIGINS: http://localhost,http://localhost:3000,http://localhost:5173
+
+      # Application
+      PROJECT_NAME: AI Lab Platform
+      API_V1_PREFIX: /api/v1
+    volumes:
+      - storage_data:/data/ai-course
+      - temp_storage:/data/ai-course-temp
+      # For development: mount code for hot reload
+      # - ./backend/app:/app/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - ai-lab-network
+    restart: unless-stopped
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ai-lab-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - ai-lab-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  storage_data:
+    driver: local
+  temp_storage:
+    driver: local
+
+networks:
+  ai-lab-network:
+    driver: bridge

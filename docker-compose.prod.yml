@@ -1,0 +1,106 @@
+version: '3.8'
+
+# Production configuration
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  database:
+    environment:
+      # Override with strong password from .env file
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      # Production data persistence
+      - /var/lib/ai-lab/postgres:/var/lib/postgresql/data
+    # No port exposure - only accessible within network
+    ports: []
+
+  backend:
+    environment:
+      DATABASE_URL: postgresql+psycopg2://ai_course:${POSTGRES_PASSWORD}@database:5432/ai_course
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://yourdomain.com}
+      LOG_LEVEL: INFO
+    volumes:
+      # Production storage paths
+      - /var/lib/ai-lab/storage:/data/ai-course
+      - /var/lib/ai-lab/temp:/data/ai-course-temp
+    # No direct port exposure - use reverse proxy
+    ports: []
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+
+  frontend:
+    # No port 80 exposure - use reverse proxy
+    ports: []
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+
+  # Nginx reverse proxy for production
+  nginx:
+    image: nginx:alpine
+    container_name: ai-lab-nginx
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - /var/log/nginx:/var/log/nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - ai-lab-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Backup service (optional)
+  backup:
+    image: postgres:15-alpine
+    container_name: ai-lab-backup
+    environment:
+      PGUSER: ai_course
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGHOST: database
+      PGDATABASE: ai_course
+    volumes:
+      - /var/backups/ai-lab:/backups
+      - ./scripts/backup.sh:/backup.sh:ro
+    command: /bin/sh -c "while true; do /backup.sh; sleep 86400; done"
+    depends_on:
+      - database
+    networks:
+      - ai-lab-network
+    restart: unless-stopped
+
+networks:
+  ai-lab-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.20.0.0/16
