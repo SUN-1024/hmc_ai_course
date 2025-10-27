@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import get_settings
 from .core.database import Base, engine
-from .routers import assignments, auth, classrooms, courses, metrics, notifications, submissions, users
+from .routers import assignments, auth, classrooms, courses, metrics, notifications, submissions, users, import_export
 
 settings = get_settings()
 
@@ -27,6 +27,7 @@ app.include_router(submissions.router, prefix=api_prefix)
 app.include_router(users.router, prefix=api_prefix)
 app.include_router(notifications.router, prefix=api_prefix)
 app.include_router(metrics.router, prefix=api_prefix)
+app.include_router(import_export.router, prefix=api_prefix)
 
 
 @app.on_event("startup")
