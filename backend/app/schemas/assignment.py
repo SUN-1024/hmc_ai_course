@@ -40,4 +40,4 @@ class AssignmentOut(AssignmentBase):
     created_at: datetime
 
     class Config:
-        from_attributes = True
+        orm_mode = True

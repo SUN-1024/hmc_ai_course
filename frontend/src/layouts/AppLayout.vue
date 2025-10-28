@@ -2,87 +2,111 @@
   <div class="app-layout">
     <el-container class="layout-container">
       <el-header class="layout-header">
-        <div class="logo">AI 实验平台</div>
+        <div class="logo">
+          <span class="institution-name">杭州医学院</span>
+          <span class="platform-name">AI 实验平台</span>
+        </div>
         <div class="spacer" />
-        <el-popover
-          v-if="authStore.user"
-          placement="bottom"
-          width="360"
-          trigger="click"
-          @show="handleNotificationsOpen"
-        >
-          <template #reference>
-            <el-badge :value="notificationStore.unreadCount" :hidden="!notificationStore.unreadCount">
-              <el-button text class="icon-button">
-                <el-icon><bell /></el-icon>
-              </el-button>
-            </el-badge>
-          </template>
-          <div class="notification-header">
-            <span>通知中心</span>
-            <el-button
-              size="small"
-              text
-              :loading="notificationStore.loading"
-              @click="notificationStore.fetchNotifications"
-            >刷新</el-button>
-          </div>
-          <el-scrollbar max-height="300px" class="notification-list">
-            <el-empty v-if="!notificationStore.items.length" description="暂无通知" />
-            <div
-              v-for="item in notificationStore.items"
-              :key="item.id"
-              class="notification-item"
-              :class="{ unread: item.status !== 'read' }"
-            >
-              <div class="notification-title">{{ item.title }}</div>
-              <div class="notification-message">{{ item.message }}</div>
-              <div class="notification-footer">
-                <span>{{ formatDate(item.created_at) }}</span>
-                <el-button
-                  v-if="item.status !== 'read'"
-                  type="primary"
-                  link
-                  size="small"
-                  @click="notificationStore.markAsRead(item.id)"
-                >标记已读</el-button>
-              </div>
+        <div v-if="authStore.isAuthenticated">
+          <el-popover
+            placement="bottom"
+            width="360"
+            trigger="click"
+            @show="handleNotificationsOpen"
+          >
+            <template #reference>
+              <el-badge :value="notificationStore.unreadCount" :hidden="!notificationStore.unreadCount">
+                <el-button text class="icon-button">
+                  <el-icon><bell /></el-icon>
+                </el-button>
+              </el-badge>
+            </template>
+            <div class="notification-header">
+              <span>通知中心</span>
+              <el-button
+                size="small"
+                text
+                :loading="notificationStore.loading"
+                @click="notificationStore.fetchNotifications"
+              >刷新</el-button>
             </div>
-          </el-scrollbar>
-        </el-popover>
-        <el-dropdown v-if="authStore.user">
-          <span class="el-dropdown-link">
-            {{ authStore.user.full_name || authStore.user.username }}
-            <el-icon><arrow-down /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="goProfile">个人中心</el-dropdown-item>
-              <el-dropdown-item divided @click="logout">退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+            <el-scrollbar max-height="300px" class="notification-list">
+              <el-empty v-if="!notificationStore.items.length" description="暂无通知" />
+              <div
+                v-for="item in notificationStore.items"
+                :key="item.id"
+                class="notification-item"
+                :class="{ unread: item.status !== 'read' }"
+              >
+                <div class="notification-title">{{ item.title }}</div>
+                <div class="notification-message">{{ item.message }}</div>
+                <div class="notification-footer">
+                  <span>{{ formatDate(item.created_at) }}</span>
+                  <el-button
+                    v-if="item.status !== 'read'"
+                    type="primary"
+                    link
+                    size="small"
+                    @click="notificationStore.markAsRead(item.id)"
+                  >标记已读</el-button>
+                </div>
+              </div>
+            </el-scrollbar>
+          </el-popover>
+          <el-dropdown>
+            <span class="el-dropdown-link">
+              {{ authStore.user.full_name || authStore.user.username }}
+              <el-icon><arrow-down /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item @click="goProfile">个人中心</el-dropdown-item>
+                <el-dropdown-item divided @click="logout">退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+        <div v-else class="anonymous-actions">
+          <el-button type="primary" @click="goLogin">登录</el-button>
+          <el-button @click="goCourseIntroduction">课程介绍</el-button>
+        </div>
       </el-header>
       <el-container>
         <el-aside width="220px" class="layout-aside">
           <el-menu :default-active="activeMenu" router>
-            <el-menu-item index="/courses">
+            <el-menu-item index="/course-introduction">
               <el-icon><reading /></el-icon>
-              <span>课程总览</span>
+              <span>课程介绍</span>
             </el-menu-item>
-            <el-menu-item index="/profile">
-              <el-icon><user /></el-icon>
-              <span>个人中心</span>
+            <el-menu-item index="/syllabus">
+              <el-icon><document /></el-icon>
+              <span>课程大纲</span>
             </el-menu-item>
-            <template v-if="['admin'].includes(authStore.role || '')">
-              <el-sub-menu index="admin">
-                <template #title>
-                  <el-icon><setting /></el-icon>
-                  <span>系统管理</span>
-                </template>
-                <el-menu-item index="/admin/users">用户管理</el-menu-item>
-                <el-menu-item index="/admin/classrooms">班级管理</el-menu-item>
-              </el-sub-menu>
+            <template v-if="authStore.isAuthenticated">
+              <el-menu-item index="/courses">
+                <el-icon><collection /></el-icon>
+                <span>课程总览</span>
+              </el-menu-item>
+              <el-menu-item index="/profile">
+                <el-icon><user /></el-icon>
+                <span>个人中心</span>
+              </el-menu-item>
+              <template v-if="['admin'].includes(authStore.role || '')">
+                <el-sub-menu index="admin">
+                  <template #title>
+                    <el-icon><setting /></el-icon>
+                    <span>系统管理</span>
+                  </template>
+                  <el-menu-item index="/admin/users">用户管理</el-menu-item>
+                  <el-menu-item index="/admin/classrooms">班级管理</el-menu-item>
+                </el-sub-menu>
+              </template>
+            </template>
+            <template v-else>
+              <el-menu-item index="/login">
+                <el-icon><user-filled /></el-icon>
+                <span>登录系统</span>
+              </el-menu-item>
             </template>
           </el-menu>
         </el-aside>
@@ -99,7 +123,7 @@ import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
-import { ArrowDown, Bell, Reading, Setting, User } from '@element-plus/icons-vue'
+import { ArrowDown, Bell, Reading, Setting, User, Collection, UserFilled } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 
 const authStore = useAuthStore()
@@ -113,9 +137,17 @@ function goProfile() {
   router.push('/profile')
 }
 
+function goLogin() {
+  router.push('/login')
+}
+
+function goCourseIntroduction() {
+  router.push('/course-introduction')
+}
+
 function logout() {
   authStore.logout()
-  router.replace('/login')
+  router.replace('/course-introduction')
 }
 
 function handleNotificationsOpen() {
@@ -149,7 +181,20 @@ onMounted(() => {
 
 .logo {
   font-weight: 600;
-  font-size: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+.institution-name {
+  font-size: 16px;
+  color: #409eff;
+}
+
+.platform-name {
+  font-size: 14px;
+  color: #606266;
 }
 
 .spacer {
@@ -158,6 +203,11 @@ onMounted(() => {
 
 .icon-button {
   padding: 0 8px;
+}
+
+.anonymous-actions {
+  display: flex;
+  gap: 12px;
 }
 
 .layout-aside {

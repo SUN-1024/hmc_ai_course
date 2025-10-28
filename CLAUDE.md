@@ -1,0 +1,157 @@
+# AI Course Platform - Project Memory
+
+## Project Overview
+AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
+
+**Primary Contact**: 孙冠群 (sun.guanqun@hmc.edu.cn)
+**Institution**: 杭州医学院 信息工程学院实验教学中心
+**Course**: 医学人工智能实践 (Medical AI Practice)
+
+## Technical Stack
+- **Backend**: FastAPI + SQLAlchemy + Alembic
+- **Frontend**: Vue 3 + TypeScript + Vite + Element Plus
+- **Database**: PostgreSQL (via SQLAlchemy)
+- **Authentication**: JWT tokens
+
+## Core Features Implemented
+
+### Authentication & Authorization
+- JWT-based authentication system
+- Anonymous access for course information viewing
+- Role-based access control (admin, teacher, student)
+- Dual teacher roles per classroom (main teacher, assistant teacher)
+
+### Course Management
+- 16-week course structure organized in 4 phases:
+  - **Foundation** (Weeks 1-4): Basic AI concepts and Python programming
+  - **Core Concepts** (Weeks 5-8): Machine learning algorithms and neural networks
+  - **Applications** (Weeks 9-12): Medical NLP, image analysis, and large models
+  - **Integration** (Weeks 13-16): Advanced analysis and final projects
+
+### File Management
+- File upload limits: 1MB per file
+- 3 retry opportunities for students
+- SHA256 checksum verification
+- Temp file cleanup system
+
+### UI/UX Features
+- Hangzhou Medical College branding throughout
+- Responsive design for mobile and desktop
+- Element Plus component library
+- Anonymous access to course information
+- Syllabus page with detailed weekly breakdown
+
+## Database Schema Key Points
+
+### User Roles
+- `admin`: Full system access
+- `teacher`: Course management and grading
+- `student`: Course participation and submissions
+
+### Classroom Structure
+- Each classroom has one main teacher and one assistant teacher
+- Both teachers have full grading and viewing permissions
+- Students are assigned to specific classrooms
+
+### Course Weeks
+- 16 weeks total with detailed learning objectives
+- Each week includes materials and assignments
+- Progress tracking with status (completed, in progress, upcoming)
+
+## API Endpoints
+
+### Data Import/Export
+- Bulk import of teachers, students, and classes
+- Export functionality for course data
+- File upload with validation and retry system
+
+### Authentication
+- `/api/auth/login` - User login
+- `/api/auth/me` - Get current user info
+- Anonymous access for public course information
+
+### Course Management
+- Course list and details
+- Week-by-week syllabus access
+- Material downloads
+
+## Frontend Architecture
+
+### Pages
+- `CourseIntroductionPage.vue` - Course overview and information
+- `SyllabusPage.vue` - 16-week detailed syllabus
+- `LoginPage.vue` - User authentication
+- `CourseListPage.vue` - Course overview for authenticated users
+- Admin pages for user and classroom management
+
+### Navigation
+- Anonymous users can view course introduction and syllabus
+- Authenticated users get additional course access
+- Role-based menu items for teachers and admins
+
+## Recent Implementation Status
+
+### Completed Features
+- ✅ Database schema for dual teacher roles
+- ✅ Data import/export API endpoints
+- ✅ File upload limits and retry system
+- ✅ Course Introduction Page (American university style)
+- ✅ Syllabus Page with 16-week layout
+- ✅ Hangzhou Medical College branding
+- ✅ Anonymous access system
+
+### Pending Features
+- 🔄 In-browser code viewer component
+- 🔄 Enhanced CourseWeek model with learning objectives
+- 🔄 Material type categorization system
+- 🔄 Comprehensive teacher dashboard
+- 🔄 Feedback system to author email
+- 🔄 Testing and validation
+
+## Development Guidelines
+
+### Code Standards
+- Use TypeScript for type safety
+- Follow Vue 3 Composition API patterns
+- Implement proper error handling
+- Use Element Plus components consistently
+- Maintain responsive design principles
+
+### Authentication Flow
+1. Anonymous users can view course information
+2. Login required for submissions and graded activities
+3. Role-based access controls for different user types
+
+### File Upload Process
+1. Client-side size validation (1MB limit)
+2. Server-side checksum verification
+3. 3 retry attempts with progress tracking
+4. Secure file storage with proper cleanup
+
+## Course Content Structure
+
+### 16-Week Syllabus
+1. 我的人工智能第一堂课 - AI fundamentals and medical applications
+2. 医学人工智能实践初体验 - Python basics and medical data
+3. 医学人工智能与数据分析 - Data preprocessing and visualization
+4. 机器学习实战（一） - Supervised learning basics
+5. 机器学习实战（二） - Decision trees and model evaluation
+6. 有监督式学习理论与实战 - SVM and Naive Bayes
+7. 无监督式学习理论与实战 - Clustering and dimensionality reduction
+8. 神经网络与深度学习理论与实战 - Neural networks and frameworks
+9. 医学自然语言处理小试牛刀 - NLP basics and medical text
+10. 医学图像分析小试牛刀 - Image processing and CNNs
+11. 医学大模型实战（一） - Large models and transformers
+12. 医学大模型实战（二） - Fine-tuning and prompt engineering
+13. 医学数据分析实战（一） - Advanced analysis and time series
+14. 医学数据分析实战（二） - Multivariate and survival analysis
+15. 医工交叉案例分析 - Cross-disciplinary case studies
+16. 综合案例讨论与实践、课程实战考核 - Final projects and assessment
+
+## Contact Information
+**Author**: 孙冠群
+**Email**: sun.guanqun@hmc.edu.cn
+**Affiliation**: 杭州医学院 信息工程学院实验教学中心
+
+---
+*Last updated: 2025-10-28*

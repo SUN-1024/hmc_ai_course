@@ -10,7 +10,7 @@ from ..core.auth import get_current_user
 from ..models.user import User, UserRole, TeacherRole
 from ..models.course import Classroom, Course, CourseWeek, Assignment
 from ..models.submission import Submission, SubmissionStatus
-from ..schemas.user import UserCreate, UserResponse
+from ..schemas.user import UserCreate, UserOut
 from ..schemas.course import ClassroomCreate, CourseCreate
 from ..core.security import get_password_hash
 

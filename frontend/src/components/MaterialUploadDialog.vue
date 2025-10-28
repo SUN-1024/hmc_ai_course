@@ -4,6 +4,20 @@
       <el-form-item label="标题">
         <el-input v-model="form.title" />
       </el-form-item>
+      <el-form-item label="资料类型">
+        <el-select v-model="form.materialType" placeholder="选择资料类型">
+          <el-option label="幻灯片" value="slides" />
+          <el-option label="讲义" value="lecture_notes" />
+          <el-option label="阅读材料" value="reading" />
+          <el-option label="练习" value="exercise" />
+          <el-option label="答案" value="solution" />
+          <el-option label="代码" value="code" />
+          <el-option label="数据" value="data" />
+          <el-option label="视频" value="video" />
+          <el-option label="音频" value="audio" />
+          <el-option label="其他" value="other" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="说明">
         <el-input v-model="form.description" type="textarea" rows="3" />
       </el-form-item>
@@ -47,6 +61,7 @@ const selectedFile = ref<UploadRawFile | null>(null)
 
 const form = ref({
   title: '',
+  materialType: 'other',
   description: '',
   link: ''
 })
@@ -79,6 +94,7 @@ async function submit() {
 
   const formData = new FormData()
   formData.append('title', form.value.title)
+  formData.append('material_type', form.value.materialType)
   if (form.value.description) formData.append('description_md', form.value.description)
   if (form.value.link) formData.append('link_url', form.value.link)
   if (selectedFile.value) formData.append('file', selectedFile.value)

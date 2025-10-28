@@ -39,7 +39,8 @@ class UserUpdate(BaseModel):
 class UserOut(UserBase):
     id: int
     created_at: datetime
+    updated_at: datetime
     last_seen_at: Optional[datetime] = None
 
     class Config:
-        from_attributes = True
+        orm_mode = True

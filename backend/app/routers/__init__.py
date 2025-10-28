@@ -1,4 +1,4 @@
-from . import assignments, auth, classrooms, courses, metrics, notifications, submissions, users
+from . import assignments, auth, classrooms, courses, metrics, notifications, submissions, users, feedback
 
 __all__ = [
     "assignments",
@@ -9,4 +9,5 @@ __all__ = [
     "notifications",
     "submissions",
     "users",
+    "feedback",
 ]

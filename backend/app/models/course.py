@@ -13,6 +13,8 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    JSON,
+    Boolean,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -118,6 +120,12 @@ class CourseWeek(Base):
     )
     week_no: Mapped[int] = mapped_column(Integer, nullable=False)
     title: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    learning_objectives: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    key_concepts: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    prerequisites: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    estimated_study_time: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # in minutes
+    difficulty_level: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     status: Mapped[str] = mapped_column(String(16), default=CourseWeekStatus.DRAFT)
     open_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     close_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
@@ -134,6 +142,19 @@ class CourseWeek(Base):
     )
 
 
+class MaterialType(str, Enum):
+    SLIDES = "slides"
+    LECTURE_NOTES = "lecture_notes"
+    READING = "reading"
+    EXERCISE = "exercise"
+    SOLUTION = "solution"
+    CODE = "code"
+    DATA = "data"
+    VIDEO = "video"
+    AUDIO = "audio"
+    OTHER = "other"
+
+
 class Material(Base):
     __tablename__ = "materials"
 
@@ -143,8 +164,12 @@ class Material(Base):
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description_md: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    material_type: Mapped[str] = mapped_column(String(32), default=MaterialType.OTHER)
     file_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     link_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    file_size: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    duration_minutes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # for video/audio
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     uploaded_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(

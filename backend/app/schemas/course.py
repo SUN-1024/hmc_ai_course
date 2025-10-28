@@ -3,7 +3,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
-from ..models.course import CourseWeekStatus
+from ..models.course import CourseWeekStatus, MaterialType
 
 
 class ClassroomBase(BaseModel):
@@ -20,7 +20,7 @@ class ClassroomOut(ClassroomBase):
     created_at: datetime
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 
 class ClassroomMemberAdd(BaseModel):
@@ -58,12 +58,18 @@ class CourseOut(CourseBase):
     created_at: datetime
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 
 class CourseWeekBase(BaseModel):
     week_no: int = Field(ge=1)
     title: Optional[str] = None
+    description: Optional[str] = None
+    learning_objectives: Optional[List[str]] = Field(default_factory=list)
+    key_concepts: Optional[List[str]] = Field(default_factory=list)
+    prerequisites: Optional[List[str]] = Field(default_factory=list)
+    estimated_study_time: Optional[int] = Field(ge=0, description="Estimated study time in minutes")
+    difficulty_level: Optional[str] = None
     status: CourseWeekStatus = CourseWeekStatus.DRAFT
     open_at: Optional[datetime] = None
     close_at: Optional[datetime] = None
@@ -75,6 +81,12 @@ class CourseWeekCreate(CourseWeekBase):
 
 class CourseWeekUpdate(BaseModel):
     title: Optional[str] = None
+    description: Optional[str] = None
+    learning_objectives: Optional[List[str]] = None
+    key_concepts: Optional[List[str]] = None
+    prerequisites: Optional[List[str]] = None
+    estimated_study_time: Optional[int] = Field(ge=0, description="Estimated study time in minutes")
+    difficulty_level: Optional[str] = None
     status: Optional[CourseWeekStatus] = None
     open_at: Optional[datetime] = None
     close_at: Optional[datetime] = None
@@ -86,13 +98,17 @@ class CourseWeekOut(CourseWeekBase):
     created_at: datetime
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 
 class MaterialBase(BaseModel):
     title: str
     description_md: Optional[str] = None
     link_url: Optional[str] = None
+    material_type: MaterialType = MaterialType.OTHER
+    file_size: Optional[int] = Field(None, ge=0, description="File size in bytes")
+    duration_minutes: Optional[int] = Field(None, ge=0, description="Duration in minutes for video/audio")
+    is_public: bool = True
 
 
 class MaterialCreate(MaterialBase):
@@ -106,6 +122,10 @@ class MaterialOut(MaterialBase):
     version: int
     uploaded_by_id: int
     created_at: datetime
+    material_type: MaterialType
+    file_size: Optional[int] = None
+    duration_minutes: Optional[int] = None
+    is_public: bool
 
     class Config:
-        from_attributes = True
+        orm_mode = True

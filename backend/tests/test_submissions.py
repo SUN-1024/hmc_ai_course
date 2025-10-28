@@ -7,28 +7,43 @@ from datetime import datetime, timedelta
 import pytest
 from fastapi import status
 
-from app.models.course import Assignment, Course, WeeklyContent
+from app.models.course import Assignment, Course, CourseWeek
 from app.models.submission import Grade, Submission, SubmissionStatus
 from tests.conftest import get_auth_headers
 
 
 @pytest.fixture
-def course_with_assignment(db_session, teacher_user):
+def course_with_assignment(db_session, teacher_user, student_user):
     """Create course with assignment for testing"""
     # Create course
     course = Course(
         name="Python Programming",
+        term="Fall 2025",
         description="Learn Python",
-        teacher_id=teacher_user.id,
-        is_active=True,
+        owner_id=teacher_user.id,
     )
     db_session.add(course)
     db_session.flush()
 
+    # Create classroom and enroll student
+    from app.models.course import Classroom
+    classroom = Classroom(
+        name="Test Classroom",
+        code="TEST001",
+    )
+    db_session.add(classroom)
+    db_session.flush()
+
+    # Add student to classroom
+    classroom.members.append(student_user)
+
+    # Link course to classroom
+    course.classrooms.append(classroom)
+
     # Create week
-    week = WeeklyContent(
+    week = CourseWeek(
         course_id=course.id,
-        week_number=1,
+        week_no=1,
         title="Week 1: Basics",
         status="published",
     )
@@ -37,13 +52,14 @@ def course_with_assignment(db_session, teacher_user):
 
     # Create assignment
     assignment = Assignment(
+        course_id=course.id,
         week_id=week.id,
         title="Assignment 1",
-        description="First assignment",
-        due_date=datetime.utcnow() + timedelta(days=7),
+        description_md="First assignment",
+        due_at=datetime.utcnow() + timedelta(days=7),
         max_score=100,
-        max_file_size_mb=10,
-        allowed_extensions=[".py", ".zip"],
+        allowed_size_bytes=10 * 1024 * 1024,  # 10MB
+        allowed_types=".py,.zip",
     )
     db_session.add(assignment)
     db_session.commit()
@@ -70,7 +86,7 @@ class TestSubmissionCreation:
         data = {"comment": "My first submission"}
 
         response = client.post(
-            f"/api/v1/assignments/{assignment_id}/submissions",
+            f"/api/v1/submissions/assignments/{assignment_id}",
             data=data,
             files=files,
             headers=get_auth_headers(student_token),
@@ -92,7 +108,7 @@ class TestSubmissionCreation:
         files = {"files": ("late.py", io.BytesIO(file_content), "text/x-python")}
 
         response = client.post(
-            f"/api/v1/assignments/{assignment.id}/submissions",
+            f"/api/v1/submissions/assignments/{assignment.id}",
             files=files,
             headers=get_auth_headers(student_token),
         )
@@ -110,7 +126,7 @@ class TestSubmissionCreation:
         files = {"files": ("large.py", io.BytesIO(large_content), "text/x-python")}
 
         response = client.post(
-            f"/api/v1/assignments/{assignment_id}/submissions",
+            f"/api/v1/submissions/assignments/{assignment_id}",
             files=files,
             headers=get_auth_headers(student_token),
         )
@@ -127,7 +143,7 @@ class TestSubmissionCreation:
         files = {"files": ("malware.exe", io.BytesIO(file_content), "application/x-executable")}
 
         response = client.post(
-            f"/api/v1/assignments/{assignment_id}/submissions",
+            f"/api/v1/submissions/assignments/{assignment_id}",
             files=files,
             headers=get_auth_headers(student_token),
         )
@@ -146,7 +162,7 @@ class TestSubmissionVersioning:
         # First submission
         file1 = {"files": ("v1.py", io.BytesIO(b"version 1"), "text/x-python")}
         response1 = client.post(
-            f"/api/v1/assignments/{assignment_id}/submissions",
+            f"/api/v1/submissions/assignments/{assignment_id}",
             files=file1,
             headers=get_auth_headers(student_token),
         )
@@ -156,7 +172,7 @@ class TestSubmissionVersioning:
         # Second submission (resubmit)
         file2 = {"files": ("v2.py", io.BytesIO(b"version 2"), "text/x-python")}
         response2 = client.post(
-            f"/api/v1/assignments/{assignment_id}/submissions",
+            f"/api/v1/submissions/assignments/{assignment_id}",
             files=file2,
             headers=get_auth_headers(student_token),
         )
@@ -260,7 +276,7 @@ class TestGradingWorkflow:
             "feedback_md": "Updated feedback - score increased!",
         }
 
-        response = client.put(
+        response = client.patch(
             f"/api/v1/submissions/{submission_to_grade.id}/grade",
             json=update_data,
             headers=get_auth_headers(teacher_token),
@@ -306,7 +322,7 @@ class TestSubmissionRetrieval:
         db_session.commit()
 
         response = client.get(
-            f"/api/v1/assignments/{assignment.id}/submissions",
+            f"/api/v1/submissions/assignments/{assignment.id}/me",
             headers=get_auth_headers(student_token),
         )
         assert response.status_code == 200
@@ -341,7 +357,7 @@ class TestSubmissionRetrieval:
         assignment = course_with_assignment["assignment"]
 
         response = client.get(
-            f"/api/v1/assignments/{assignment.id}/submissions",
+            f"/api/v1/submissions/assignments/{assignment.id}",
             headers=get_auth_headers(teacher_token),
         )
         assert response.status_code == 200

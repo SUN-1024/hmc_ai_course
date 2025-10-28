@@ -54,3 +54,13 @@ def require_role(*roles: str):
         return current_user
 
     return wrapper
+
+
+def get_optional_user(
+    token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
+) -> User | None:
+    """Get current user if authenticated, otherwise return None"""
+    try:
+        return get_current_user(token, db)
+    except HTTPException:
+        return None

@@ -157,9 +157,18 @@ async def create_submission(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Total upload exceeds limit")
 
     db.commit()
-    db.refresh(
-        submission,
-        attribute_names=["files", "student", "grade"],
+    db.refresh(submission)
+
+    # Load relationships for proper serialization
+    submission = (
+        db.query(Submission)
+        .options(
+            selectinload(Submission.files),
+            selectinload(Submission.student),
+            selectinload(Submission.grade),
+        )
+        .filter(Submission.id == submission.id)
+        .first()
     )
 
     if background_tasks is not None:
@@ -421,8 +430,8 @@ def batch_download_submissions(
     return FileResponse(zip_path, filename=f"assignment-{assignment_id}-submissions.zip")
 
 
-@router.post("/{submission_id}/grade", response_model=GradeOut)
-def grade_submission(
+@router.post("/{submission_id}/grade", response_model=GradeOut, status_code=status.HTTP_201_CREATED)
+def create_grade(
     submission_id: int,
     payload: GradeCreate,
     background_tasks: BackgroundTasks,
@@ -437,20 +446,70 @@ def grade_submission(
     if current_user.role not in {UserRole.ADMIN, UserRole.TEACHER, UserRole.TA}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
-    grade = submission.grade
-    if not grade:
-        grade = Grade(submission_id=submission.id, grader_id=current_user.id)
-    else:
-        grade.grader_id = current_user.id
-
-    grade.score = payload.score
-    grade.feedback_md = payload.feedback_md
-    grade.graded_at = datetime.utcnow()
+    grade = Grade(
+        submission_id=submission.id,
+        grader_id=current_user.id,
+        score=payload.score,
+        feedback_md=payload.feedback_md,
+        graded_at=datetime.utcnow(),
+    )
 
     submission.status = SubmissionStatus.GRADED
 
     db.add(grade)
     db.add(submission)
+    db.commit()
+    db.refresh(grade)
+
+    if background_tasks is not None:
+        create_notification(
+            db,
+            user_id=submission.student_id,
+            title="作业评分已更新",
+            message=f"作业 {submission.assignment.title} 得分 {grade.score if grade.score is not None else '-'}",
+            category="grading",
+            payload={
+                "assignment_id": submission.assignment_id,
+                "submission_id": submission.id,
+                "grade_id": grade.id,
+            },
+            background_tasks=background_tasks,
+        )
+
+    return grade
+
+
+@router.patch("/{submission_id}/grade", response_model=GradeOut)
+def update_grade(
+    submission_id: int,
+    payload: GradeCreate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    submission = (
+        db.query(Submission)
+        .options(selectinload(Submission.grade))
+        .filter(Submission.id == submission_id)
+        .first()
+    )
+    if not submission:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
+
+    ensure_course_access(db, current_user, submission.assignment.course_id)
+    if current_user.role not in {UserRole.ADMIN, UserRole.TEACHER, UserRole.TA}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    grade = submission.grade
+    if not grade:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grade not found")
+
+    grade.grader_id = current_user.id
+    grade.score = payload.score
+    grade.feedback_md = payload.feedback_md
+    grade.graded_at = datetime.utcnow()
+
+    db.add(grade)
     db.commit()
     db.refresh(grade)
 

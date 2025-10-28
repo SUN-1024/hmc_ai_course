@@ -4,7 +4,7 @@ Role-based permission tests
 import pytest
 from fastapi import status
 
-from app.models.course import Course, WeeklyContent
+from app.models.course import Course, CourseWeek
 from tests.conftest import get_auth_headers
 
 
@@ -13,9 +13,9 @@ def sample_course(db_session, teacher_user):
     """Create a sample course"""
     course = Course(
         name="Test Course",
+        term="Fall 2025",
         description="Test Description",
-        teacher_id=teacher_user.id,
-        is_active=True,
+        owner_id=teacher_user.id,
     )
     db_session.add(course)
     db_session.commit()
@@ -26,9 +26,9 @@ def sample_course(db_session, teacher_user):
 @pytest.fixture
 def sample_week(db_session, sample_course):
     """Create a sample weekly content"""
-    week = WeeklyContent(
+    week = CourseWeek(
         course_id=sample_course.id,
-        week_number=1,
+        week_no=1,
         title="Week 1",
         status="published",
     )
@@ -41,12 +41,13 @@ def sample_week(db_session, sample_course):
 class TestCoursePermissions:
     """Test course management permissions"""
 
-    def test_admin_can_create_course(self, client, admin_token):
+    def test_admin_can_create_course(self, client, admin_token, teacher_user):
         """Admin can create courses"""
         payload = {
             "name": "New Course",
+            "term": "Fall 2025",
             "description": "Course description",
-            "teacher_id": 1,
+            "owner_id": teacher_user.id,
         }
         response = client.post(
             "/api/v1/courses",
@@ -55,12 +56,13 @@ class TestCoursePermissions:
         )
         assert response.status_code == status.HTTP_201_CREATED
 
-    def test_teacher_cannot_create_course(self, client, teacher_token):
+    def test_teacher_cannot_create_course(self, client, teacher_token, teacher_user):
         """Teacher cannot create courses"""
         payload = {
             "name": "New Course",
+            "term": "Fall 2025",
             "description": "Course description",
-            "teacher_id": 1,
+            "owner_id": teacher_user.id,
         }
         response = client.post(
             "/api/v1/courses",
@@ -69,12 +71,13 @@ class TestCoursePermissions:
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_student_cannot_create_course(self, client, student_token):
+    def test_student_cannot_create_course(self, client, student_token, teacher_user):
         """Student cannot create courses"""
         payload = {
             "name": "New Course",
+            "term": "Fall 2025",
             "description": "Course description",
-            "teacher_id": 1,
+            "owner_id": teacher_user.id,
         }
         response = client.post(
             "/api/v1/courses",
@@ -83,26 +86,26 @@ class TestCoursePermissions:
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_teacher_can_update_own_course(self, client, teacher_token, sample_course):
-        """Teacher can update their own course"""
+    def test_teacher_cannot_update_course(self, client, teacher_token, sample_course):
+        """Teacher cannot update courses (only admins can)"""
         payload = {
             "name": "Updated Course Name",
             "description": "Updated description",
         }
-        response = client.put(
+        response = client.patch(
             f"/api/v1/courses/{sample_course.id}",
             json=payload,
             headers=get_auth_headers(teacher_token),
         )
-        assert response.status_code == 200
+        assert response.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_student_can_view_course(self, client, student_token, sample_course):
-        """Student can view courses"""
+    def test_student_cannot_view_unenrolled_course(self, client, student_token, sample_course):
+        """Student cannot view courses they're not enrolled in"""
         response = client.get(
             f"/api/v1/courses/{sample_course.id}",
             headers=get_auth_headers(student_token),
         )
-        assert response.status_code == 200
+        assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_unauthenticated_cannot_access_courses(self, client, sample_course):
         """Unauthenticated users cannot access courses"""
@@ -110,7 +113,7 @@ class TestCoursePermissions:
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
-class TestWeeklyContentPermissions:
+class TestCourseWeekPermissions:
     """Test weekly content permissions"""
 
     def test_teacher_can_update_week_content(
@@ -122,7 +125,7 @@ class TestWeeklyContentPermissions:
             "description": "Updated description",
             "status": "draft",
         }
-        response = client.put(
+        response = client.patch(
             f"/api/v1/courses/{sample_course.id}/weeks/{sample_week.id}",
             json=payload,
             headers=get_auth_headers(teacher_token),
@@ -138,7 +141,7 @@ class TestWeeklyContentPermissions:
             "description": "Hacked",
             "status": "draft",
         }
-        response = client.put(
+        response = client.patch(
             f"/api/v1/courses/{sample_course.id}/weeks/{sample_week.id}",
             json=payload,
             headers=get_auth_headers(student_token),
@@ -170,7 +173,7 @@ class TestUserManagementPermissions:
             "full_name": "Updated Name",
             "email": "updated@test.com",
         }
-        response = client.put(
+        response = client.patch(
             f"/api/v1/users/{student_user.id}",
             json=payload,
             headers=get_auth_headers(admin_token),
@@ -182,7 +185,7 @@ class TestUserManagementPermissions:
         payload = {
             "full_name": "Hacked Name",
         }
-        response = client.put(
+        response = client.patch(
             f"/api/v1/users/{teacher_user.id}",
             json=payload,
             headers=get_auth_headers(student_token),

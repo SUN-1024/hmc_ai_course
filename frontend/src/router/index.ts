@@ -9,14 +9,30 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    component: () => import('@/layouts/AppLayout.vue'),
-    meta: { requiresAuth: true },
+    component: () => import('@/layouts/CS231nLayout.vue'),
+    meta: { requiresAuth: false },
     children: [
-      { path: '', redirect: '/courses' },
+      { path: '', redirect: '/course-introduction' },
       {
         path: 'courses',
         name: 'Courses',
         component: () => import('@/pages/CourseListPage.vue')
+      },
+      {
+        path: 'course-introduction',
+        name: 'CourseIntroduction',
+        component: () => import('@/pages/CourseIntroductionPage.vue')
+      },
+      {
+        path: 'syllabus',
+        name: 'Syllabus',
+        component: () => import('@/pages/SyllabusPage.vue')
+      },
+      {
+        path: 'assignments',
+        name: 'Assignments',
+        component: () => import('@/pages/AssignmentsPage.vue'),
+        meta: { requiresAuth: true }
       },
       {
         path: 'courses/:courseId',
@@ -43,15 +59,50 @@ const routes: RouteRecordRaw[] = [
         meta: { roles: ['admin'] }
       },
       {
+        path: 'admin/courses',
+        name: 'AdminCourses',
+        component: () => import('@/pages/admin/AdminCoursesPage.vue'),
+        meta: { roles: ['admin', 'teacher'] }
+      },
+      {
+        path: 'admin/syllabus',
+        name: 'AdminSyllabus',
+        component: () => import('@/pages/admin/AdminSyllabusPage.vue'),
+        meta: { roles: ['admin', 'teacher'] }
+      },
+      {
+        path: 'admin/assignments',
+        name: 'AdminAssignments',
+        component: () => import('@/pages/admin/AdminAssignmentsPage.vue'),
+        meta: { roles: ['admin', 'teacher'] }
+      },
+      {
         path: 'profile',
         name: 'Profile',
         component: () => import('@/pages/ProfilePage.vue')
+      },
+      {
+        path: 'code-viewer-demo',
+        name: 'CodeViewerDemo',
+        component: () => import('@/pages/CodeViewerDemoPage.vue')
+      },
+      {
+        path: 'teacher-dashboard',
+        name: 'TeacherDashboard',
+        component: () => import('@/pages/TeacherDashboard.vue'),
+        meta: { roles: ['admin', 'teacher'] }
+      },
+      {
+        path: 'feedback',
+        name: 'Feedback',
+        component: () => import('@/pages/FeedbackPage.vue'),
+        meta: { requiresAuth: true }
       }
     ]
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/courses'
+    redirect: '/course-introduction'
   }
 ]
 
