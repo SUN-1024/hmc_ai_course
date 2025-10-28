@@ -40,6 +40,7 @@ class CourseBase(BaseModel):
     name: str
     term: str
     description: Optional[str] = None
+    logo_path: Optional[str] = None
 
 
 class CourseCreate(CourseBase):
@@ -50,6 +51,7 @@ class CourseUpdate(BaseModel):
     name: Optional[str] = None
     term: Optional[str] = None
     description: Optional[str] = None
+    logo_path: Optional[str] = None
     owner_id: Optional[int] = None
 
 

@@ -81,9 +81,12 @@ def get_course(
 
 
 @router.patch("/{course_id}", response_model=CourseOut)
-def update_course(
+async def update_course(
     course_id: int,
-    payload: CourseUpdate,
+    name: str | None = None,
+    term: str | None = None,
+    description: str | None = None,
+    logo: UploadFile | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -94,8 +97,20 @@ def update_course(
     if not course:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
 
-    for field, value in payload.dict(exclude_unset=True).items():
-        setattr(course, field, value)
+    # Update text fields
+    if name is not None:
+        course.name = name
+    if term is not None:
+        course.term = term
+    if description is not None:
+        course.description = description
+
+    # Handle logo upload
+    if logo:
+        safe_name = f"logo_{course_id}_" + sanitize_filename(logo.filename or "logo.png")
+        destination = build_material_path(course_id, 0, safe_name)
+        await save_upload_file(logo, destination)
+        course.logo_path = str(destination.relative_to(settings.file_storage_root))
 
     db.add(course)
     db.commit()

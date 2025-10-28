@@ -84,6 +84,7 @@ class Course(Base):
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     term: Mapped[str] = mapped_column(String(64), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    logo_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     owner_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False

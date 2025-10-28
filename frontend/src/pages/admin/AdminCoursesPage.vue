@@ -17,6 +17,9 @@
 
       <div class="courses-grid">
         <div class="course-card" v-for="course in courses" :key="course.id">
+          <div class="course-logo" v-if="course.logoPath">
+            <img :src="course.logoPath" :alt="course.title" />
+          </div>
           <div class="course-header">
             <h3 class="course-title">{{ course.title }}</h3>
             <div class="course-status">
@@ -38,7 +41,7 @@
             </div>
           </div>
           <div class="course-actions">
-            <el-button size="small" @click="editCourse(course)">编辑课程</el-button>
+            <el-button size="small" @click="openEditDialog(course)">编辑课程</el-button>
             <el-button size="small" type="primary" @click="manageSyllabus(course)">
               管理大纲
             </el-button>
@@ -49,6 +52,77 @@
         </div>
       </div>
     </div>
+
+    <!-- Course Edit Dialog -->
+    <el-dialog
+      v-model="editDialogVisible"
+      title="编辑课程信息"
+      width="500px"
+      @close="resetEditForm"
+    >
+      <el-form
+        :model="editForm"
+        :rules="editFormRules"
+        ref="editFormRef"
+        label-width="120px"
+      >
+        <el-form-item label="课程名称" prop="name">
+          <el-input
+            v-model="editForm.name"
+            placeholder="输入课程名称"
+          />
+        </el-form-item>
+
+        <el-form-item label="学期" prop="term">
+          <el-input
+            v-model="editForm.term"
+            placeholder="例如: 2025-Spring"
+          />
+        </el-form-item>
+
+        <el-form-item label="课程描述" prop="description">
+          <el-input
+            v-model="editForm.description"
+            type="textarea"
+            placeholder="输入课程描述"
+            rows="4"
+          />
+        </el-form-item>
+
+        <el-form-item label="课程Logo">
+          <el-upload
+            drag
+            action="#"
+            :auto-upload="false"
+            :on-change="handleLogoChange"
+            accept="image/*"
+            list-type="picture"
+          >
+            <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
+            <div class="el-upload__text">
+              拖动图片到此或 <em>点击上传</em>
+            </div>
+            <template #tip>
+              <div class="el-upload__tip">
+                只支持jpg、png、gif等图片格式，大小不超过5MB
+              </div>
+            </template>
+          </el-upload>
+          <div v-if="editForm.logoFile" class="logo-preview">
+            <img
+              :src="logoPreviewUrl"
+              alt="Logo预览"
+              style="max-height: 100px; margin-top: 10px"
+            />
+          </div>
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="editDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveCourseEdit">保存</el-button>
+      </template>
+    </el-dialog>
 
     <!-- Quick Actions -->
     <div class="content-section">
@@ -81,22 +155,55 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Plus, Document, Edit, Folder } from '@element-plus/icons-vue'
+import { Plus, Document, Edit, Folder, UploadFilled } from '@element-plus/icons-vue'
+import type { FormInstance, UploadFile } from 'element-plus'
 
 const router = useRouter()
+const editFormRef = ref<FormInstance>()
+
+// Edit dialog state
+const editDialogVisible = ref(false)
+const currentEditingCourse = ref<any>(null)
+const editForm = ref({
+  name: '',
+  term: '',
+  description: '',
+  logoFile: null as File | null
+})
+
+const logoPreviewUrl = computed(() => {
+  if (editForm.value.logoFile) {
+    return URL.createObjectURL(editForm.value.logoFile)
+  }
+  return ''
+})
+
+// Form validation rules
+const editFormRules = {
+  name: [
+    { required: true, message: '请输入课程名称', trigger: 'blur' },
+    { min: 2, max: 128, message: '课程名称长度在2-128个字符', trigger: 'blur' }
+  ],
+  term: [
+    { required: true, message: '请输入学期信息', trigger: 'blur' }
+  ]
+}
 
 // Mock data - in real implementation, fetch from API
 const courses = ref([
   {
     id: 1,
     title: '医学人工智能实践',
+    name: '医学人工智能实践',
+    term: '2025-Spring',
     code: 'CS231N-MAI',
     semester: '2025春季学期',
     totalWeeks: 16,
-    status: 'active'
+    status: 'active',
+    logoPath: null
   }
 ])
 
@@ -114,8 +221,101 @@ const createNewCourse = () => {
   ElMessage.info('创建新课程功能开发中')
 }
 
-const editCourse = (course: any) => {
-  ElMessage.info(`编辑课程: ${course.title}`)
+const openEditDialog = (course: any) => {
+  currentEditingCourse.value = course
+  editForm.value = {
+    name: course.title || course.name,
+    term: course.term || '',
+    description: course.description || '',
+    logoFile: null
+  }
+  editDialogVisible.value = true
+}
+
+const resetEditForm = () => {
+  editForm.value = {
+    name: '',
+    term: '',
+    description: '',
+    logoFile: null
+  }
+  currentEditingCourse.value = null
+  editFormRef.value?.clearValidate()
+}
+
+const handleLogoChange = (uploadFile: UploadFile) => {
+  if (uploadFile.raw) {
+    // Validate file size (5MB limit)
+    if (uploadFile.size && uploadFile.size > 5 * 1024 * 1024) {
+      ElMessage.error('文件大小不能超过5MB')
+      return
+    }
+    editForm.value.logoFile = uploadFile.raw
+  }
+}
+
+const saveCourseEdit = async () => {
+  if (!editFormRef.value) return
+
+  try {
+    await editFormRef.value.validate()
+
+    if (!currentEditingCourse.value) return
+
+    const token = localStorage.getItem('access_token')
+    if (!token) {
+      ElMessage.error('请先登录')
+      return
+    }
+
+    const formData = new FormData()
+    formData.append('name', editForm.value.name)
+    formData.append('term', editForm.value.term)
+    if (editForm.value.description) {
+      formData.append('description', editForm.value.description)
+    }
+    if (editForm.value.logoFile) {
+      formData.append('logo', editForm.value.logoFile)
+    }
+
+    const response = await fetch(
+      `/api/v1/courses/${currentEditingCourse.value.id}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      }
+    )
+
+    if (response.ok) {
+      const data = await response.json()
+      ElMessage.success('课程信息保存成功')
+
+      // Update course in the list
+      const courseIndex = courses.value.findIndex(c => c.id === currentEditingCourse.value.id)
+      if (courseIndex >= 0) {
+        courses.value[courseIndex] = {
+          ...courses.value[courseIndex],
+          title: data.name,
+          name: data.name,
+          term: data.term,
+          description: data.description,
+          logoPath: data.logo_path || null
+        }
+      }
+
+      editDialogVisible.value = false
+      resetEditForm()
+    } else {
+      const errorData = await response.json()
+      ElMessage.error(errorData.detail || '保存失败')
+    }
+  } catch (error) {
+    console.error('Error saving course:', error)
+    ElMessage.error('保存过程中出错：' + (error as Error).message)
+  }
 }
 
 const manageSyllabus = (course?: any) => {
@@ -130,9 +330,43 @@ const manageMaterials = () => {
   ElMessage.info('课程资料管理功能开发中')
 }
 
+const loadCourses = async () => {
+  try {
+    const token = localStorage.getItem('access_token')
+    if (!token) {
+      ElMessage.error('请先登录')
+      return
+    }
+
+    const response = await fetch('/api/v1/courses/', {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+
+    if (response.ok) {
+      const data = await response.json()
+      courses.value = data.map((course: any) => ({
+        id: course.id,
+        title: course.name,
+        name: course.name,
+        term: course.term,
+        code: course.code || '',
+        semester: course.term || '',
+        totalWeeks: 16,
+        status: 'active',
+        description: course.description || '',
+        logoPath: course.logo_path || null
+      }))
+    }
+  } catch (error) {
+    console.error('Error loading courses:', error)
+    ElMessage.error('加载课程列表失败')
+  }
+}
+
 onMounted(() => {
-  // Fetch courses from API
-  console.log('AdminCoursesPage mounted')
+  loadCourses()
 })
 </script>
 
@@ -189,11 +423,28 @@ onMounted(() => {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   border: 1px solid #e1e8ed;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
 }
 
 .course-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.course-logo {
+  margin: -24px -24px 16px -24px;
+  height: 150px;
+  overflow: hidden;
+  background: #f5f7fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.course-logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
 }
 
 .course-header {
