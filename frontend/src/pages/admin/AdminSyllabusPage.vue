@@ -91,7 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import WeekEditor from './components/WeekEditor.vue'
 
@@ -200,9 +200,78 @@ const createNewCourse = () => {
   ElMessage.info('创建新课程功能开发中')
 }
 
+const loadCourses = async () => {
+  try {
+    const token = localStorage.getItem('access_token')
+    if (!token) {
+      ElMessage.error('请先登录')
+      return
+    }
+
+    const response = await fetch('/api/v1/courses/', {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+
+    if (response.ok) {
+      const data = await response.json()
+      courses.value = data
+      if (data.length > 0 && !selectedCourse.value) {
+        selectedCourse.value = data[0].id
+      }
+    }
+  } catch (error) {
+    console.error('Error loading courses:', error)
+    ElMessage.error('加载课程列表失败')
+  }
+}
+
+const loadSyllabus = async () => {
+  if (!selectedCourse.value) return
+
+  try {
+    const token = localStorage.getItem('access_token')
+    if (!token) return
+
+    const response = await fetch(`/api/v1/courses/${selectedCourse.value}/weeks`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+
+    if (response.ok) {
+      const data = await response.json()
+      // Transform API response to component format
+      syllabus.value = data.map((week: any) => ({
+        number: week.week_no,
+        topic: week.topic || '',
+        status: week.status || 'draft',
+        description: week.description || '',
+        objectives: week.learning_objectives || [],
+        keyConcepts: week.key_concepts || [],
+        prerequisites: week.prerequisites || [],
+        generalMaterials: week.general_materials || [],
+        targetedMaterials: week.targeted_materials || [],
+        assignments: week.assignments || [],
+        estimatedStudyTime: week.estimated_study_time || 0,
+        difficultyLevel: week.difficulty_level || 'beginner'
+      }))
+    }
+  } catch (error) {
+    console.error('Error loading syllabus:', error)
+    // Keep using mock data on error
+  }
+}
+
 onMounted(() => {
-  // Fetch courses and syllabus from API
-  console.log('AdminSyllabusPage mounted')
+  // Load courses first
+  loadCourses()
+})
+
+watch(selectedCourse, () => {
+  // Load syllabus when course changes
+  loadSyllabus()
 })
 </script>
 
