@@ -210,6 +210,64 @@ def list_my_submissions(
     return submissions
 
 
+@router.get("/", response_model=list[SubmissionOut])
+def list_all_submissions(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Get all submissions for courses the teacher has access to.
+    """
+    if current_user.role not in {UserRole.ADMIN, UserRole.TEACHER, UserRole.TA}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+    # Get all courses the teacher has access to
+    from ..models.course import Course, Classroom
+
+    if current_user.role == UserRole.ADMIN:
+        # Admin can see all submissions
+        submissions = (
+            db.query(Submission)
+            .options(
+                selectinload(Submission.files),
+                selectinload(Submission.grade),
+                selectinload(Submission.student).selectinload(User.classrooms),
+                selectinload(Submission.assignment),
+            )
+            .order_by(Submission.submitted_at.desc())
+            .all()
+        )
+    else:
+        # Teacher can only see submissions for their courses
+        teacher_courses = (
+            db.query(Course)
+            .join(Classroom)
+            .filter(
+                (Classroom.main_teacher_id == current_user.id) |
+                (Classroom.assistant_teacher_id == current_user.id)
+            )
+            .all()
+        )
+
+        course_ids = [course.id for course in teacher_courses]
+
+        submissions = (
+            db.query(Submission)
+            .options(
+                selectinload(Submission.files),
+                selectinload(Submission.grade),
+                selectinload(Submission.student).selectinload(User.classrooms),
+                selectinload(Submission.assignment),
+            )
+            .join(Submission.assignment)
+            .filter(Assignment.course_id.in_(course_ids))
+            .order_by(Submission.submitted_at.desc())
+            .all()
+        )
+
+    return submissions
+
+
 @router.get("/assignments/{assignment_id}", response_model=list[SubmissionOut])
 def list_submissions(
     assignment_id: int,
@@ -529,3 +587,47 @@ def update_grade(
         )
 
     return grade
+
+
+@router.get("/classrooms/{classroom_id}", response_model=list[SubmissionOut])
+def list_classroom_submissions(
+    classroom_id: int,
+    assignment_id: int | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Get all submissions for a specific classroom, optionally filtered by assignment.
+    Only accessible by teachers and admins.
+    """
+    from ..models.course import Classroom
+    
+    # Check if classroom exists
+    classroom = db.query(Classroom).filter(Classroom.id == classroom_id).first()
+    if not classroom:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Classroom not found")
+    
+    # Check permissions
+    if current_user.role not in {UserRole.ADMIN, UserRole.TEACHER, UserRole.TA}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    
+    # Build query
+    submissions_query = (
+        db.query(Submission)
+        .options(
+            selectinload(Submission.files),
+            selectinload(Submission.grade),
+            selectinload(Submission.student).selectinload(User.classrooms),
+            selectinload(Submission.assignment),
+        )
+        .join(Submission.student)
+        .join(User.classrooms)
+        .filter(Classroom.id == classroom_id)
+    )
+    
+    # Filter by assignment if specified
+    if assignment_id is not None:
+        submissions_query = submissions_query.filter(Submission.assignment_id == assignment_id)
+    
+    submissions = submissions_query.order_by(Submission.submitted_at.desc()).all()
+    return submissions
