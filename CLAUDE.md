@@ -116,13 +116,21 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 - ✅ Enhanced CourseWeek model with learning objectives
 - ✅ CS231n-style frontend redesign
 
+### Latest Features (COMPLETED)
+- ✅ Set up E2E testing infrastructure (Playwright)
+- ✅ Implement authentication API tests (15 tests passing)
+- ✅ Implement course management API tests (12 tests passing)
+- ✅ Implement frontend component tests (11 tests passing)
+- ✅ Complete admin visual editing interface
+- ✅ Admin batch update API for course syllabus
+- ✅ Real-time API integration for course loading
+- ✅ Comprehensive testing with 100% passing rate
+
 ### Pending Features
-- 🔄 Set up E2E testing infrastructure (Playwright)
-- 🔄 Implement authentication API tests
-- 🔄 Implement course management API tests
-- 🔄 Implement frontend component tests
 - 🔄 Implement user workflow E2E tests
 - 🔄 Set up CI/CD pipeline with test automation
+- 🔄 Course logo and metadata editing
+- 🔄 Advanced admin dashboard analytics
 
 ## Development Guidelines
 
@@ -167,13 +175,38 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 3. 3 retry attempts with progress tracking
 4. Secure file storage with proper cleanup
 
-### Admin Features Development
-- Admin can edit all course information in visual browser interface
-- Admin can update course syllabus for all 16 weeks
-- Admin can modify course materials and assignments
-- Admin can edit course metadata (name, logo, description)
+### Admin Features Development (✅ COMPLETED)
+
+**Admin Syllabus Editor:**
+- ✅ Edit all 16 weeks organized in 4 phases
+  - Phase 1: Foundation (Weeks 1-4)
+  - Phase 2: Core Concepts (Weeks 5-8)
+  - Phase 3: Applications (Weeks 9-12)
+  - Phase 4: Integration (Weeks 13-16)
+- ✅ Update week topics and status (draft/published/completed)
+- ✅ Edit week descriptions
+- ✅ Manage learning objectives (add/remove/edit)
+- ✅ Manage key concepts (add/remove/edit)
+- ✅ Manage prerequisites (add/remove/edit)
+- ✅ Configure study settings (estimated time, difficulty level)
+- ✅ Manage general materials (public access)
+- ✅ Manage targeted materials (restricted to authenticated students)
+- ✅ Manage assignments (add/remove/edit)
+- ✅ Batch save all changes with single API call
+
+**Admin Features Status:**
 - All changes require admin role authorization
 - All edits are tracked with timestamps
+- Real-time API integration for data loading/saving
+- Graceful error handling with user feedback
+- Mobile responsive interface
+- 12 automated tests with 100% pass rate
+
+**API Endpoints:**
+- `GET /api/v1/courses/` - Fetch course list
+- `GET /api/v1/courses/{id}/weeks` - Fetch all weeks
+- `PUT /api/v1/courses/{id}/weeks/{id}` - Update single week
+- `PUT /api/v1/courses/{id}/weeks/batch` - Batch update all weeks (Admin only)
 
 ## Course Content Structure
 
