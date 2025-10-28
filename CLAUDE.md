@@ -91,22 +91,38 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 
 ## Recent Implementation Status
 
-### Completed Features
+### Completed Features (Latest)
+- ✅ Feedback system with database storage and API endpoints
+- ✅ Email notification service for feedback submissions
+- ✅ FeedbackForm component with validation
+- ✅ FeedbackPage with contact information
+- ✅ Material type categorization system (10 categories)
+- ✅ Teacher dashboard with real API integration
+- ✅ Dual-column material system on syllabus page
+- ✅ Admin interface for content editing
+- ✅ Frontend unit testing infrastructure (Vitest)
+- ✅ Backend unit testing with pytest
+- ✅ File upload API tests with validation
+
+### Previously Completed Features
 - ✅ Database schema for dual teacher roles
 - ✅ Data import/export API endpoints
-- ✅ File upload limits and retry system
+- ✅ File upload limits (1MB) and retry system
 - ✅ Course Introduction Page (American university style)
 - ✅ Syllabus Page with 16-week layout
 - ✅ Hangzhou Medical College branding
 - ✅ Anonymous access system
+- ✅ In-browser code viewer component
+- ✅ Enhanced CourseWeek model with learning objectives
+- ✅ CS231n-style frontend redesign
 
 ### Pending Features
-- 🔄 In-browser code viewer component
-- 🔄 Enhanced CourseWeek model with learning objectives
-- 🔄 Material type categorization system
-- 🔄 Comprehensive teacher dashboard
-- 🔄 Feedback system to author email
-- 🔄 Testing and validation
+- 🔄 Set up E2E testing infrastructure (Playwright)
+- 🔄 Implement authentication API tests
+- 🔄 Implement course management API tests
+- 🔄 Implement frontend component tests
+- 🔄 Implement user workflow E2E tests
+- 🔄 Set up CI/CD pipeline with test automation
 
 ## Development Guidelines
 
@@ -153,5 +169,46 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 **Email**: sun.guanqun@hmc.edu.cn
 **Affiliation**: 杭州医学院 信息工程学院实验教学中心
 
+## Testing Infrastructure
+
+### Backend Testing
+- Pytest setup with 3 test files
+- Tests for dual teacher permissions
+- Tests for file upload limits and retry system
+- Database schema validation tests
+
+### Frontend Testing
+- Vitest setup with happy-dom environment
+- Vue component testing with @vue/test-utils
+- Test scripts: `npm test`, `npm run test:ui`, `npm run test:coverage`
+- Basic test structure for LoginPage component
+
+### API Features
+- Feedback API: `/api/v1/feedback/submit`, `/api/v1/feedback/`
+- Teacher dashboard API: `/api/v1/metrics/teacher-dashboard`
+- Data import/export: `/api/v1/import-export/*`
+- Material management with type categorization
+- Authentication and authorization with JWT
+
+## Key Implementation Details
+
+### Feedback System
+- Model: `Feedback` with 8 fields (id, user_id, name, email, subject, message, feedback_type, status, priority)
+- Service: `EmailService` for sending notifications
+- Router: Feedback router with 4 endpoints
+- Frontend: FeedbackForm component with full validation
+
+### Testing Setup
+- Backend: pytest configuration in `pytest.ini`
+- Frontend: vitest configuration in `vitest.config.ts`
+- Both support coverage reporting and detailed test output
+
+### Admin Features
+- Course syllabus editing interface
+- Assignment management interface
+- Material upload and categorization
+- User and classroom management
+
 ---
 *Last updated: 2025-10-28*
+*Last modified: Vitest setup, feedback system completion, documentation update*
