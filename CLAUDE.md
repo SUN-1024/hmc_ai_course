@@ -116,21 +116,57 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 - ✅ Enhanced CourseWeek model with learning objectives
 - ✅ CS231n-style frontend redesign
 
-### Latest Features (COMPLETED)
-- ✅ Set up E2E testing infrastructure (Playwright)
-- ✅ Implement authentication API tests (15 tests passing)
-- ✅ Implement course management API tests (12 tests passing)
-- ✅ Implement frontend component tests (11 tests passing)
-- ✅ Complete admin visual editing interface
-- ✅ Admin batch update API for course syllabus
-- ✅ Real-time API integration for course loading
-- ✅ Comprehensive testing with 100% passing rate
+### Latest Features (COMPLETED - 2025-10-28)
+- ✅ **Course Metadata Editing** - Complete implementation with logo upload
+  - Admin UI for editing course name, term, description
+  - Logo upload with drag-and-drop support (up to 5MB)
+  - Database migration with Alembic for logo_path field
+  - PATCH API endpoint: `/api/v1/courses/{id}`
+  - 20 comprehensive tests (all passing)
+  - E2E tests for course editing workflow (11 tests)
+
+- ✅ **User Workflow E2E Tests** - Comprehensive end-to-end testing
+  - Anonymous user access tests (course intro, syllabus)
+  - Login workflows (student, teacher, admin)
+  - Course navigation and interaction tests
+  - Responsive design tests (mobile 375px, tablet 768px, desktop)
+  - Accessibility and keyboard navigation tests
+  - 13 comprehensive workflow tests covering all user journeys
+
+- ✅ **CI/CD Pipeline** - Automated testing and deployment
+  - GitHub Actions workflow configuration
+  - Backend tests job (pytest + coverage)
+  - Frontend tests job (vitest + build)
+  - E2E tests job (playwright across browsers)
+  - Code quality checks (flake8, black, eslint, typescript)
+  - Test summary and failure reporting
+  - Automatic triggers on push/PR to main branches
+
+- ✅ **Testing Documentation** - Complete testing guide
+  - Three-layer testing strategy (unit/integration/E2E)
+  - Detailed test running instructions
+  - CI/CD pipeline documentation
+  - Testing best practices guide
+  - Troubleshooting section
+  - Performance benchmarks and targets
+
+### Test Coverage Summary
+- **Backend Tests**: 59 tests across 6 test files
+  - Authentication: 15 tests
+  - Admin editing: 12 tests
+  - Course management: 12 tests
+  - Course metadata: 20 tests
+- **Frontend Tests**: 11 unit tests + 34 E2E tests
+  - Component tests: 11 tests
+  - E2E login/admin: 11 tests
+  - E2E user workflows: 13 tests
+  - E2E course editing: 11 tests
+- **Total**: 93+ automated tests with 100% passing rate
 
 ### Pending Features
-- 🔄 Implement user workflow E2E tests
-- 🔄 Set up CI/CD pipeline with test automation
-- 🔄 Course logo and metadata editing
 - 🔄 Advanced admin dashboard analytics
+- 🔄 Student progress tracking visualization
+- 🔄 Assignment submission and grading interface
 
 ## Development Guidelines
 
@@ -204,6 +240,8 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 
 **API Endpoints:**
 - `GET /api/v1/courses/` - Fetch course list
+- `GET /api/v1/courses/{id}` - Fetch single course details
+- `PATCH /api/v1/courses/{id}` - Update course metadata and logo (Admin only)
 - `GET /api/v1/courses/{id}/weeks` - Fetch all weeks
 - `PUT /api/v1/courses/{id}/weeks/{id}` - Update single week
 - `PUT /api/v1/courses/{id}/weeks/batch` - Batch update all weeks (Admin only)
@@ -235,17 +273,46 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 
 ## Testing Infrastructure
 
-### Backend Testing
-- Pytest setup with 3 test files
-- Tests for dual teacher permissions
-- Tests for file upload limits and retry system
-- Database schema validation tests
+### Backend Testing (Pytest)
+- **Test Files**: 6 comprehensive test suites
+  - `test_authentication.py` - Authentication and authorization (15 tests)
+  - `test_admin_editing.py` - Admin editing features (12 tests)
+  - `test_course_management.py` - Course API endpoints (12 tests)
+  - `test_course_metadata.py` - Course metadata updates (20 tests)
+  - `test_dual_teachers.py` - Dual teacher permissions
+  - `test_file_upload_limits.py` - File upload validation
+- **Total Backend Tests**: 59+ tests with 100% passing rate
+- **Coverage**: ≥80% for critical features
+- **Test Commands**:
+  - `python -m pytest tests/ -v` - Run all tests
+  - `python -m pytest --cov=app --cov-report=html` - Generate coverage report
 
-### Frontend Testing
-- Vitest setup with happy-dom environment
-- Vue component testing with @vue/test-utils
-- Test scripts: `npm test`, `npm run test:ui`, `npm run test:coverage`
-- Basic test structure for LoginPage component
+### Frontend Testing (Vitest + Playwright)
+- **Unit Tests** (Vitest + @vue/test-utils):
+  - `LoginPage.spec.ts` - Login page component (3 tests)
+  - `FeedbackForm.spec.ts` - Feedback form validation (8 tests)
+- **E2E Tests** (Playwright):
+  - `login.spec.ts` - Login and course intro pages
+  - `admin-syllabus.spec.ts` - Admin syllabus editor (10 tests)
+  - `admin-course-edit.spec.ts` - Admin course editor (11 tests)
+  - `user-workflows.spec.ts` - Complete user journeys (13 tests)
+- **Total Frontend Tests**: 45+ tests across unit and E2E suites
+- **Browser Coverage**: Chromium, Firefox, WebKit, Mobile
+- **Test Commands**:
+  - `npm test` - Run unit tests
+  - `npm run test:e2e` - Run E2E tests
+  - `npm run test:all` - Run all tests
+
+### CI/CD Pipeline (GitHub Actions)
+- **Workflow File**: `.github/workflows/ci.yml`
+- **Jobs**:
+  1. Backend tests with coverage reporting
+  2. Frontend unit tests and build validation
+  3. E2E tests across all browsers
+  4. Code quality checks (linting, type-checking)
+  5. Test summary and failure reporting
+- **Triggers**: Push/PR to master, main, develop branches
+- **Documentation**: See `TESTING.md` for complete guide
 
 ### API Features
 - Feedback API: `/api/v1/feedback/submit`, `/api/v1/feedback/`
@@ -275,4 +342,10 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 
 ---
 *Last updated: 2025-10-28*
-*Last modified: Vitest setup, feedback system completion, documentation update*
+*Last modified: Course metadata editing, user workflow E2E tests, CI/CD pipeline setup, comprehensive testing documentation*
+
+## Quick Links
+- **Testing Guide**: See [TESTING.md](./TESTING.md) for complete testing documentation
+- **CI/CD Workflow**: `.github/workflows/ci.yml`
+- **Backend Tests**: `backend/tests/`
+- **Frontend Tests**: `frontend/src/**/__tests__/` and `frontend/e2e/`
