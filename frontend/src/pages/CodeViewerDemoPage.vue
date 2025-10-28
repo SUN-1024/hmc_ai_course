@@ -163,7 +163,7 @@ class MedicalDataProcessor {
       heartRate: parseFloat(record.heartRate)
     }));
 
-    console.log(`数据清洗完成，剩余 ${this.processedData.length} 条记录`);
+    console.log('数据清洗完成，剩余 ' + this.processedData.length + ' 条记录');
     return this;
   }
 

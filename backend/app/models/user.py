@@ -42,6 +42,8 @@ class User(Base):
     full_name: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     email: Mapped[Optional[str]] = mapped_column(String(255), unique=True)
     role: Mapped[UserRole] = mapped_column(SqlEnum(UserRole), nullable=False)
+    student_id: Mapped[Optional[str]] = mapped_column(String(32), unique=True, nullable=True)
+    employee_id: Mapped[Optional[str]] = mapped_column(String(32), unique=True, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False

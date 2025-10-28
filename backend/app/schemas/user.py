@@ -20,6 +20,8 @@ class UserBase(BaseModel):
     username: str
     full_name: Optional[str] = None
     email: Optional[str] = None
+    student_id: Optional[str] = None
+    employee_id: Optional[str] = None
     role: UserRole = Field(default=UserRole.STUDENT)
     is_active: bool = True
 
@@ -38,6 +40,8 @@ class UserUpdate(BaseModel):
 
 class UserOut(UserBase):
     id: int
+    student_id: Optional[str] = None
+    employee_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     last_seen_at: Optional[datetime] = None

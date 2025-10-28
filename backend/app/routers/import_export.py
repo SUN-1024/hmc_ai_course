@@ -25,7 +25,7 @@ async def import_users_from_csv(
 ):
     """
     Import users from CSV file.
-    CSV format: username,password,full_name,email,role,classroom_ids
+    CSV format: username,password,full_name,email,student_id,employee_id,role,classroom_ids
     """
     if current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="Only admins can import users")
@@ -55,12 +55,30 @@ async def import_users_from_csv(
                 errors.append(f"Row {row_num}: User '{row['username']}' already exists")
                 continue
 
+            # Check for duplicate student_id
+            student_id = row.get('student_id')
+            if student_id and student_id.strip():
+                existing_student = db.query(User).filter(User.student_id == student_id.strip()).first()
+                if existing_student:
+                    errors.append(f"Row {row_num}: Student ID '{student_id}' already exists")
+                    continue
+
+            # Check for duplicate employee_id
+            employee_id = row.get('employee_id')
+            if employee_id and employee_id.strip():
+                existing_employee = db.query(User).filter(User.employee_id == employee_id.strip()).first()
+                if existing_employee:
+                    errors.append(f"Row {row_num}: Employee ID '{employee_id}' already exists")
+                    continue
+
             # Create user
             user_data = UserCreate(
                 username=row['username'],
                 password=row['password'],
                 full_name=row.get('full_name'),
                 email=row.get('email'),
+                student_id=student_id.strip() if student_id else None,
+                employee_id=employee_id.strip() if employee_id else None,
                 role=row['role']
             )
 
@@ -72,6 +90,8 @@ async def import_users_from_csv(
                 password_hash=password_hash,
                 full_name=user_data.full_name,
                 email=user_data.email,
+                student_id=user_data.student_id,
+                employee_id=user_data.employee_id,
                 role=user_data.role
             )
 
@@ -174,7 +194,7 @@ async def export_users_to_csv(
 
     # Create CSV in memory
     output = io.StringIO()
-    fieldnames = ['id', 'username', 'full_name', 'email', 'role', 'is_active', 'created_at']
+    fieldnames = ['id', 'username', 'full_name', 'email', 'student_id', 'employee_id', 'role', 'is_active', 'created_at']
     writer = csv.DictWriter(output, fieldnames=fieldnames)
     writer.writeheader()
 
@@ -184,6 +204,8 @@ async def export_users_to_csv(
             'username': user.username,
             'full_name': user.full_name or '',
             'email': user.email or '',
+            'student_id': user.student_id or '',
+            'employee_id': user.employee_id or '',
             'role': user.role.value,
             'is_active': user.is_active,
             'created_at': user.created_at.isoformat() if user.created_at else ''

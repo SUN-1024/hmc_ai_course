@@ -5,9 +5,12 @@ export interface User {
   username: string
   full_name?: string | null
   email?: string | null
+  student_id?: string | null
+  employee_id?: string | null
   role: UserRole
   is_active: boolean
   created_at: string
+  updated_at: string
   last_seen_at?: string | null
   classroom_ids?: number[]
 }

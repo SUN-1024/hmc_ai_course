@@ -51,6 +51,12 @@
                     课程管理
                   </el-dropdown-item>
                   <el-dropdown-item
+                    v-if="authStore.role === 'admin' || authStore.role === 'teacher'"
+                    @click="goGradeExport"
+                  >
+                    成绩导出
+                  </el-dropdown-item>
+                  <el-dropdown-item
                     v-if="authStore.role === 'admin'"
                     @click="goAdminUsers"
                   >
@@ -109,6 +115,10 @@ function goProfile() {
 
 function goAdminCourses() {
   router.push('/admin/courses')
+}
+
+function goGradeExport() {
+  router.push('/teacher/grade-export')
 }
 
 function goAdminUsers() {

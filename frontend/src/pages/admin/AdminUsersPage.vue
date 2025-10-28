@@ -9,8 +9,10 @@
       <el-table-column prop="username" label="用户名" />
       <el-table-column prop="full_name" label="姓名" />
       <el-table-column prop="email" label="邮箱" />
-      <el-table-column prop="role" label="角色" width="120" />
-      <el-table-column prop="is_active" label="状态" width="120">
+      <el-table-column prop="student_id" label="学号" width="120" />
+      <el-table-column prop="employee_id" label="工号" width="120" />
+      <el-table-column prop="role" label="角色" width="100" />
+      <el-table-column prop="is_active" label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="row.is_active ? 'success' : 'danger'">
             {{ row.is_active ? '启用' : '禁用' }}
@@ -29,6 +31,12 @@
         </el-form-item>
         <el-form-item label="邮箱">
           <el-input v-model="form.email" />
+        </el-form-item>
+        <el-form-item label="学号">
+          <el-input v-model="form.student_id" placeholder="可选" />
+        </el-form-item>
+        <el-form-item label="工号">
+          <el-input v-model="form.employee_id" placeholder="可选" />
         </el-form-item>
         <el-form-item label="角色">
           <el-select v-model="form.role">
@@ -65,6 +73,8 @@ const form = reactive({
   username: '',
   full_name: '',
   email: '',
+  student_id: '',
+  employee_id: '',
   role: 'student',
   password: ''
 })

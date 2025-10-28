@@ -93,6 +93,12 @@ const routes: RouteRecordRaw[] = [
         meta: { roles: ['admin', 'teacher'] }
       },
       {
+        path: 'teacher/grade-export',
+        name: 'TeacherGradeExport',
+        component: () => import('@/pages/teacher/TeacherGradeExportPage.vue'),
+        meta: { roles: ['admin', 'teacher'] }
+      },
+      {
         path: 'feedback',
         name: 'Feedback',
         component: () => import('@/pages/FeedbackPage.vue'),

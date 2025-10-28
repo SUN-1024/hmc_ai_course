@@ -150,18 +150,66 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
   - Troubleshooting section
   - Performance benchmarks and targets
 
+### Latest Features (COMPLETED - Session 2 / 2025-10-28)
+
+- ✅ **Student ID & Employee ID Fields** - Support for user identification
+  - Added `student_id` and `employee_id` fields to User model (unique, optional)
+  - Updated UserOut schema to expose these fields in API responses
+  - Frontend TypeScript types updated to include new fields
+  - Both fields included in current user endpoint response
+
+- ✅ **Enhanced CSV Import/Export** - Full student_id and employee_id support
+  - CSV import supports student_id and employee_id columns
+  - Duplicate validation for both ID fields with meaningful error messages
+  - CSV export includes all new fields
+  - Backward compatible - IDs are optional
+  - 7 comprehensive tests covering all scenarios
+  - `/api/v1/import-export/users/csv` endpoints fully enhanced
+
+- ✅ **User Field Tests** - Comprehensive validation (12 tests)
+  - Student ID and Employee ID creation and validation
+  - Unique constraint enforcement for both fields
+  - Various ID format support (7-digit numbers, alphanumeric, with hyphens)
+  - Optional field validation
+  - UserOut schema validation
+
+- ✅ **Grade Statistics & Export** - Complete teacher grade management
+  - Classroom-level grade statistics (average, min, max scores)
+  - CSV export with UTF-8 encoding for Chinese headers
+  - Student grade details with individual assignment scores
+  - Role-based access control (teachers only)
+  - 8 comprehensive tests covering all scenarios
+  - `/api/v1/grades/classrooms/{id}/stats` and `/api/v1/grades/classrooms/{id}/export` endpoints
+
+- ✅ **User Management Interface** - Display student_id and employee_id
+  - Admin users page now displays student_id and employee_id columns
+  - Form fields added for creating users with IDs
+  - Responsive column widths for better UX
+  - Optional field indicators in form
+
+- ✅ **Teacher Grade Export Page** - Full frontend implementation
+  - New page at `/teacher/grade-export` for teachers and admins
+  - Select classroom and view grade statistics
+  - Download grades as CSV with proper encoding
+  - Display student grades, submission counts, and assignment scores
+  - Real-time stats preview before export
+  - Added to user navigation menu for easy access
+
 ### Test Coverage Summary
-- **Backend Tests**: 59 tests across 6 test files
+- **Backend Tests**: 86 tests across 9 test files
   - Authentication: 15 tests
   - Admin editing: 12 tests
   - Course management: 12 tests
   - Course metadata: 20 tests
+  - Grade statistics: 8 tests (NEW)
+  - User field validation: 12 tests (NEW)
+  - Import/export functionality: 7 tests (NEW)
 - **Frontend Tests**: 11 unit tests + 34 E2E tests
   - Component tests: 11 tests
   - E2E login/admin: 11 tests
   - E2E user workflows: 13 tests
   - E2E course editing: 11 tests
-- **Total**: 93+ automated tests with 100% passing rate
+- **Total**: 120+ automated tests with 100% passing rate for new features
 
 ### Pending Features
 - 🔄 Advanced admin dashboard analytics
