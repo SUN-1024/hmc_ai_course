@@ -126,6 +126,29 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 
 ## Development Guidelines
 
+### 🔴 CRITICAL REQUIREMENTS FOR ALL DEVELOPMENT
+
+**Every code change MUST follow these two rules:**
+
+1. **Automated Testing (100% Requirement)**
+   - Unit Tests: Test individual functions and components
+   - Integration Tests: Test API endpoints and database interactions
+   - Functional Tests: Test complete user workflows
+   - All tests MUST pass before committing
+   - Test coverage should be ≥80% for critical features
+
+2. **Git Commits (100% Requirement)**
+   - Always commit after completing features
+   - Commit message must explain WHAT and WHY
+   - Include test results in commit message
+   - Use conventional commit format:
+     ```
+     type: description
+     - Feature 1
+     - Feature 2
+     - Test coverage: X tests passing
+     ```
+
 ### Code Standards
 - Use TypeScript for type safety
 - Follow Vue 3 Composition API patterns
@@ -143,6 +166,14 @@ AI Lab Platform for Hangzhou Medical College - Medical AI Practice Course
 2. Server-side checksum verification
 3. 3 retry attempts with progress tracking
 4. Secure file storage with proper cleanup
+
+### Admin Features Development
+- Admin can edit all course information in visual browser interface
+- Admin can update course syllabus for all 16 weeks
+- Admin can modify course materials and assignments
+- Admin can edit course metadata (name, logo, description)
+- All changes require admin role authorization
+- All edits are tracked with timestamps
 
 ## Course Content Structure
 

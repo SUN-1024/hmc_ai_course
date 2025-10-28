@@ -148,10 +148,48 @@ const updateWeek = (updatedWeek: any) => {
   }
 }
 
-const saveSyllabus = () => {
-  // In real implementation, send to API
-  ElMessage.success('教学大纲保存成功')
-  console.log('Saving syllabus:', syllabus.value)
+const saveSyllabus = async () => {
+  try {
+    const token = localStorage.getItem('access_token')
+    if (!token) {
+      ElMessage.error('请先登录')
+      return
+    }
+
+    // Prepare weeks data for API
+    const weeksToSave = syllabus.value.map(week => ({
+      week_no: week.number,
+      topic: week.topic,
+      status: week.status,
+      description: week.description,
+      objectives: week.objectives || [],
+      keyConcepts: week.keyConcepts || [],
+      prerequisites: week.prerequisites || [],
+      estimatedStudyTime: week.estimatedStudyTime || 0,
+      difficultyLevel: week.difficultyLevel || 'beginner'
+    }))
+
+    // Send to API
+    const response = await fetch(`/api/v1/courses/${selectedCourse.value}/weeks/batch`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(weeksToSave)
+    })
+
+    if (response.ok) {
+      const data = await response.json()
+      ElMessage.success(`成功保存${data.updated_count}周的教学大纲`)
+    } else {
+      const errorData = await response.json()
+      ElMessage.error(errorData.detail || '保存失败')
+    }
+  } catch (error) {
+    console.error('Error saving syllabus:', error)
+    ElMessage.error('保存过程中出错：' + (error as Error).message)
+  }
 }
 
 const resetChanges = () => {

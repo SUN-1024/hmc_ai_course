@@ -289,3 +289,39 @@ def download_material(
         filename=file_path.name,
         media_type="application/octet-stream",
     )
+
+
+@router.put("/{course_id}/weeks/batch")
+def batch_update_weeks(
+    course_id: int,
+    weeks_data: list[CourseWeekUpdate],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Batch update all course weeks (admin only)"""
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can batch update")
+
+    course = db.query(Course).filter(Course.id == course_id).first()
+    if not course:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
+
+    updated_weeks = []
+    for week_update in weeks_data:
+        week = (
+            db.query(CourseWeek)
+            .filter(CourseWeek.course_id == course.id, CourseWeek.week_no == week_update.week_no)
+            .first()
+        )
+        if week:
+            for field, value in week_update.dict(exclude_unset=True).items():
+                if field != 'week_no':
+                    setattr(week, field, value.value if hasattr(value, "value") else value)
+            db.add(week)
+            updated_weeks.append(week)
+
+    db.commit()
+    for week in updated_weeks:
+        db.refresh(week)
+
+    return {"success": True, "updated_count": len(updated_weeks), "weeks": updated_weeks}
